@@ -13,24 +13,24 @@ body { height:100vh; overflow:hidden; background:#1a1a1a; }
 .top-bar { position:fixed; top:10px; left:10px; right:10px; z-index:1000; background:white; border-radius:25px; padding:10px 15px; display:flex; align-items:center; gap:10px; box-shadow:0 4px 15px rgba(0,0,0,0.3); }
 .top-bar input { flex:1; border:none; outline:none; font-size:16px; font-weight:bold; }
 .top-bar button { background:#33ccff; border:none; padding:8px 14px; border-radius:20px; font-weight:bold; color:white; cursor:pointer; }
-.bottom-panel { position:fixed; bottom:0; left:0; right:0; z-index:1000; background:#222; color:white; padding:15px; border-radius:20px 20px 0 0; }
+.bottom-panel { position:fixed; bottom:0; left:0; right:0; z-index:1000; background:#222; color:white; padding:15px; border-radius:20px 20px 0 0; max-height:220px; overflow-y:auto; }
 .route-info { display:flex; justify-content:space-between; align-items:center; }
 .eta { font-size:28px; font-weight:900; color:#33ccff; }
 .eta small { font-size:12px; color:#aaa; display:block; }
 .go-btn { background:#33ccff; color:white; border:none; padding:14px 25px; border-radius:25px; font-size:16px; font-weight:900; cursor:pointer; }
 .traffic-legend { display:flex; gap:8px; margin-top:12px; font-size:11px; }
 .legend-item { padding:5px 10px; border-radius:12px; font-weight:bold; }
-.green { background:#00cc66; }
-.yellow { background:#ffcc00; color:black; }
-.red { background:#ff3333; }
-.darkred { background:#990000; }
-.loc-btn { position:fixed; bottom:140px; right:15px; z-index:1000; width:50px; height:50px; border-radius:50%; background:white; border:none; font-size:22px; box-shadow:0 3px 10px rgba(0,0,0,0.3); cursor:pointer; }
+.green { background:#00cc66; } .yellow { background:#ffcc00; color:black; } .red { background:#ff3333; } .darkred { background:#990000; }
+.loc-btn { position:fixed; bottom:230px; right:15px; z-index:1000; width:50px; height:50px; border-radius:50%; background:white; border:none; font-size:22px; box-shadow:0 3px 10px rgba(0,0,0,0.3); cursor:pointer; }
 #status { position:fixed; top:65px; left:10px; right:10px; z-index:1000; background:#ffcc00; color:black; padding:8px 12px; border-radius:12px; font-size:12px; font-weight:bold; text-align:center; display:none; }
+.route-option { background:#333; padding:10px; border-radius:12px; margin-top:8px; cursor:pointer; border:2px solid transparent; }
+.route-option.active { border-color:#33ccff; background:#2a4a5a; }
+.route-option b { color:#33ccff; }
 </style>
 </head>
 <body>
 <div id="map"></div>
-<div id="status">HINAHANAP KA, PRE... ALLOW MO YUNG LOCATION</div>
+<div id="status">HINAHANAP KA, PRE...</div>
 <div class="top-bar">
   <span>🔍</span>
   <input id="searchBox" placeholder="Saan ka pupunta, pre? Ex: Aurora Province...">
@@ -43,83 +43,3 @@ body { height:100vh; overflow:hidden; background:#1a1a1a; }
       <div class="eta"><span id="etaTime">-- min</span><small id="etaDist">-- km • Light Traffic</small></div>
       <div style="font-size:12px; color:#ccc; margin-top:3px;" id="routeName">MMDA MOBILE 06 • DIOKNO / SEASIDE</div>
     </div>
-    <button class="go-btn" onclick="startNav()">▶ GO</button>
-  </div>
-  <div class="traffic-legend">
-    <span class="legend-item green">LIGHT</span>
-    <span class="legend-item yellow">MODERATE</span>
-    <span class="legend-item red">HEAVY</span>
-    <span class="legend-item darkred">STANDSTILL</span>
-  </div>
-  <div style="font-size:11px; color:#888; margin-top:8px; text-align:center;">WAZE NI PRE • Gawa ni TA1 PANAGA • For MMDA Use</div>
-</div>
-<script>
-let map = L.map('map', { zoomControl:false }).setView([14.5995, 120.9842], 13);
-L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '© OpenStreetMap' }).addTo(map);
-let myMarker = null;
-let destMarker = null;
-let routeLine = null;
-let myLatLng = [14.5995, 120.9842];
-
-function showStatus(msg, bg) {
-  let s = document.getElementById('status');
-  s.style.display = 'block';
-  s.textContent = msg;
-  if (bg) s.style.background = bg;
-  setTimeout(()=>{ s.style.display='none'; }, 5000);
-}
-
-function hanapinAko() {
-  showStatus("HINAHANAP KA, PRE... ALLOW MO YUNG LOCATION", "#ffcc00");
-  if (!navigator.geolocation) { alert("Walang GPS yung phone mo, pre!"); return; }
-  navigator.geolocation.getCurrentPosition(pos => {
-    myLatLng = [pos.coords.latitude, pos.coords.longitude];
-    if (!myMarker) {
-      myMarker = L.marker(myLatLng).addTo(map).bindPopup("IKAW DITO, PRE! 📍").openPopup();
-    } else {
-      myMarker.setLatLng(myLatLng);
-    }
-    map.setView(myLatLng, 16);
-    showStatus("NAKITA KA NA, PRE! NASA SANTOLAN AREA KA NA", "#00cc66");
-  }, (err) => {
-    showStatus("HINDI KA MAHANAP! I-ALLOW MO YUNG LOCATION SA CHROME", "#ff3333");
-    alert("Hindi ka mahanap, pre. Pindutin mo yung 🔒 sa taas > Site Settings > Location > Allow. Tapos refresh mo. Error: " + err.message);
-  }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 });
-}
-function goToMyLocation() { hanapinAko(); }
-
-async function searchPlace() {
-  let q = document.getElementById('searchBox').value;
-  if (!q) { alert("Lagyan mo muna ng lugar, pre!"); return; }
-  let res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&countrycodes=ph&limit=5&q=${encodeURIComponent(q)}`);
-  let data = await res.json();
-  if (data.length == 0) { alert("Hindi mahanap, pre. Try mo ulit."); return; }
-  let dest = [parseFloat(data[0].lat), parseFloat(data[0].lon)];
-  if (destMarker) map.removeLayer(destMarker);
-  destMarker = L.marker(dest).addTo(map).bindPopup(data[0].display_name).openPopup();
-  drawRoute(dest);
-}
-async function drawRoute(dest) {
-  let url = `https://router.project-osrm.org/route/v1/driving/${myLatLng[1]},${myLatLng[0]};${dest[1]},${dest[0]}?overview=full&geometries=geojson`;
-  let res = await fetch(url);
-  let data = await res.json();
-  if (data.routes && data.routes.length > 0) {
-    let coords = data.routes[0].geometry.coordinates.map(c => [c[1], c[0]]);
-    if (routeLine) map.removeLayer(routeLine);
-    routeLine = L.polyline(coords, { color:'#33ccff', weight:6, opacity:0.9 }).addTo(map);
-    map.fitBounds(routeLine.getBounds());
-    let distKm = (data.routes[0].distance / 1000).toFixed(1);
-    let mins = Math.round(data.routes[0].duration / 60);
-    document.getElementById('etaTime').textContent = mins + " min";
-    document.getElementById('etaDist').textContent = distKm + " km • " + (mins < 15 ? "Light Traffic" : mins < 30 ? "Moderate" : "Heavy Traffic");
-    document.getElementById('routeName').textContent = "ROUTE: " + document.getElementById('searchBox').value.toUpperCase();
-  }
-}
-function startNav() {
-  if (!destMarker) { alert("Mag-search ka muna ng pupuntahan, pre!"); return; }
-  alert("GO NA PRE! 🚦 Sundan mo yung blue line. Ingat sa duty!");
-}
-hanapinAko();
-</script>
-</body>
-</html>
